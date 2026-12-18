@@ -49,7 +49,7 @@ Self-reply means using the playing net as its own reply model, instead of the hu
 | Comparison (vs 0.3.3 as released) | Result |
 |---|---|
 | 0.3.3 net + self-reply, OTS | **55.7%** (1,024 games, pair CI 52.7-58.6%, z 3.73) |
-| 0.3.3 net + self-reply, CTS | 52.2% (CI 49.4-54.9%, z 1.54) |
+| 0.3.3 net + self-reply, CTS | 52.1% (CI 49.4-54.9%, z 1.54) |
 | CTS-specialist PPO net, self-reply vs stock reply | 63.1% vs 63.6% (1,024 games each, same seeds). An earlier 128-pair screen had shown 67.6% vs 58.6%, which was noise. |
 
 Community reports on this swap conflict: one found no gain (no sample size given), another a gain at play time on closed sheets. At 1,024 games per cell we see a clear split by sheet type: a gain on OTS and none on CTS.
@@ -109,7 +109,7 @@ The stack combined the M-D prior, the mixture reply prior, 4-draw chance and one
 | Old 0.3.0 net vs 0.3.3, without -> with the stack (128 pairs per mode, same seeds) | OTS 107/256 -> 136/256; CTS 128/256 -> 134/256 |
 | 0.3.3 net + self-reply + stack vs 0.3.3, OTS | 54.9% (562/1024, z 3.1). No better than plain self-reply's 55.7%. |
 | Same, CTS | **57.3% (587/1024)**, against 52.2% for self-reply alone |
-| PPO net trained from 0.3.3 (no stack) vs the stack, OTS, same seeds | **625/1024 vs 562/1024 (+6.1 pts, z ~2.8)** |
+| PPO net trained from 0.3.3 (no stack) vs the stack, OTS, same seeds | **625/1024 vs 562/1024 (+6.2 pts, paired z 3.0)** |
 
 On a fresh net the feature gains mostly disappeared on OTS but held on CTS, and training beat the features. The stack was retired from the ladder.
 

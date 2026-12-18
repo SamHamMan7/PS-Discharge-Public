@@ -43,7 +43,7 @@ The 1,024-game results are 512 seat-swapped pairs each (a screen plus a confirma
 
 ## 3. Training-time league score predicted nothing
 
-The OTS u100 checkpoint we deployed scored only **0.48-0.50 against its start net** in raw-policy training games. It looked flat. With search and self-reply it then scored 61.0% against 0.3.3. On the same seeds, our best previous setup scored 562/1024, so the new net was **+6.1 points better (z about 2.8)**. If we had stopped on the training curve, we would have thrown it away.
+The OTS u100 checkpoint we deployed scored only **0.45-0.50 against its start net** in raw-policy training games. It looked flat. With search and self-reply it then scored 61.0% against 0.3.3. On the same seeds, our hand-built search and belief stack scored 562/1024, so the new net was **+6.2 points better (paired z 3.0)**; plain self-reply on the 0.3.3 net scored 570/1024 there (+5.4 points, paired z 2.6). If we had stopped on the training curve, we would have thrown it away.
 
 ## 4. Blind-spot reset starts built from our own lost ladder games
 
