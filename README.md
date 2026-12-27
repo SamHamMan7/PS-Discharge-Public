@@ -7,10 +7,10 @@ Discharge plays the four public [vgc.bot](https://vgc.bot) ladders (open and clo
 ## Highlights
 
 - **Beats the public baseline.** Our PPO fine-tunes of openVGCengine's 0.3.3 network win **61.0%** (open sheets) and **63.6%** (closed sheets) against 0.3.3 as released, over 1,024 seat-swapped games each (95% CI 58.2–63.9% and 60.8–66.4%). On identical seeds that is about **+6 pp** over our hand-built search and belief stack in both formats (paired z ≈ 3).
-- **Millions of self-play games on a 6 GB card.** 2.33M games in one ~14 h run, and >12M across GPU training runs on a single RTX 3050 6 GB (supplemented by free Kaggle 2× T4 kernels). Profiling and GPU batching took self-play from 0.2–0.4 games/s on the CPU to 49–62 on the GPU (~160×), 73 games/s median, and **113+ games/s** with half-precision acting, bf16 learning, and overlapped rollouts.
-- **3.4×–3.5× faster CPU search.** Exact deduplication of repeated root encodings (`PolicyNet.act(repeat > 1)`) and identical leaf observations cuts real-game CPU search time from ~3.4–5.0s down to ~1.0–1.5s bit-for-bit, unlocking deeper search budgets within the turn clock.
-- **Hybrid Cheese Bots (#3 and #6 on OTS).** Two dedicated accounts run a hybrid scripted + neural Simple Beam / Minimize pilot with adaptive lead selection and public-position opening memory, reaching **#3 (1709)** and **#6 (1692)** on the OTS ladder.
-- **Anytime-valid A/B gating.** A sequential betting e-process on mirrored pairs decides each change, with a 0.7% false-accept rate and 99.3% power at +3 pp in simulation. More than 17k evaluation games ran in two days, with null results reported next to the wins.
+- **Millions of self-play games on a 6 GB card.** 2.33M games in one ~14 h run, and about 43M with the full-size network across all runs on a single RTX 3050 6 GB (supplemented by free Kaggle 2× T4 kernels). Profiling and GPU batching took self-play from 0.2–0.4 games/s on the CPU to 49–62 on the GPU (~160×), 73 games/s median, and **113+ games/s** with half-precision acting, bf16 learning, and overlapped rollouts.
+- **Cheaper CPU inference with the same choices.** Three deductions (encode a repeated position once, score each distinct leaf once, compute only the outputs that are read) gave 4.34×, 1.61× and 1.14× in controlled microbenchmarks. An earlier version of this page claimed 3.4×–3.5× on whole live games; that compared new runs with old logs under a different CPU load, so we withdraw it.
+- **A plan inside a search bot.** Two extra accounts play one setup team. A script proposes moves and the value network decides: +14.0 ±8.3 pp on open sheets and +9.0 ±8.0 on closed ones over the script alone (200 paired games each).
+- **Anytime-valid A/B gating.** A sequential betting e-process on mirrored pairs decides each change, with a 0.7% false-accept rate and 99.3% power at +3 pp in simulation for the quick one-format preset (our stricter unattended loop ships a true +3 pp change about 80% of the time). More than 17k evaluation games ran in two days, with null results reported next to the wins.
 - **Exact endgame solver.** Interval expectiminimax over simultaneous moves gives proven anytime bounds on P(win). Every random draw in the engine is made enumerable, and exact results are checked against seeded simulation.
 - **Rating-system backtest.** A time-split study of 109,901 public ladder battles from 92 bots shows how vgc.bot ratings actually move and which forecasts fail.
 - **Operated live.** Five accounts on four ladders, with 110,237 rated Reg M-D games so far, run under a watchdog with rolling restarts and live A/B between setups.
@@ -85,14 +85,24 @@ The training curve shows why we gate on searched games instead of training metri
 - **Rating-system backtest ([note 02](notes/02-vgcbot-rating-dynamics.md)).** We fitted forecasts on 109,901 battles before a cut date and scored them after it. Paired ladders move once per decided pair, the API's series field is not the rated unit, and nothing beat "no change" as a forecast. Our standings projection is unbiased, with a mean absolute error of 15 rating points over the next 300 games, level with "no change".
 - **Expert iteration, a documented negative ([note 05](notes/05-expert-iteration.md)).** We built a GPU-batched search teacher (147 searched roots/s) and gated the operator we actually distil, tilted sampling at +7.6 pp, rather than search argmax at +17.0 pp. Students absorbed only 16–33% of the search signal. Both runs went flat and were ended by their stop rules.
 
-## Cheese Bots (Hybrid Scripted + Neural Setup Pilots)
+## Cheese bots (a scripted plan judged by a network)
 
-Alongside the general-purpose Discharge neural + search accounts, we operate two specialized **Cheese** accounts (`cheese` and `cheese2`) on the own-team `ots` and `cts` ladders ([note 08](notes/08-cheese-bots.md)):
+Two extra accounts play one fixed Simple Beam + Minimize + Psych Up team on the own-team ladders ([note 08](notes/08-cheese-bots.md), [full write-up](https://gist.github.com/SamHamMan7/4da65a802f018210e06125b0b36eb115)):
 
-- **Architecture:** A deterministic setup pilot handles the precision multi-turn Simple Beam + Minimize + Psych Up opening (`Audino` + disruptor/redirector → `Overqwil` → `Clefable`), while consulting the full neural + search base agent on every turn and handing control back seamlessly whenever the setup is disrupted or enters a non-scripted endgame.
-- **Forensic iteration:** Replay audits eliminated the major failure modes—including closed-sheet `Audino` losses to Fake Out + Moonblast (77/146 CTS losses fixed via exact-six set priors), ally-targeted `Psych Up` pulled by opposing redirectors (34/34), and redundant post-setup turns that exposed boosted sweepers to critical hits.
-- **Adaptive leads & public-position opening memory:** Tracks lead win rates per opposing six and opening outcomes over turns 1–4 keyed strictly by public board state (never by player name) so the bots stop repeating losing lines against recurring ladder teams.
-- **Live results (Dec 26, Cheese 19):** Reached **#3 (1709)** and **#6 (1692)** on the OTS ladder, holding **63% (109–63)** on OTS and **54% (75–65)** on CTS against live opposition.
+- **Architecture:** a script lists the moves that fit the plan (Audino, Overqwil and Malamar, plus a support lead). They join the search as extra candidates, and a value network trained on this team picks. The script never forces a move on a normal turn.
+- **What helped:** letting the search decide, and a network trained for the team. Pushing the search toward the plan did nothing measurable (+0.5 ±3.5 pp). Most later repairs made play cleaner without a proven gain in wins.
+- **Memory of own openings:** results of our own first four turns, keyed by the public position and never by opponent. Not proven to help.
+- **Live, December 20–26, all versions:** 3,387 of 5,075 on OTS (66.7%) and 2,210 of 3,622 on CTS (61.0%).
+
+## Long write-ups
+
+Five in-depth gists (6,000–8,000 words each), with measured results, failures and settings:
+
+1. [Architecture, beliefs and search](https://gist.github.com/SamHamMan7/0048482c0cd4219d2dc2426d31ad4784)
+2. [Self-play training on a 6 GB GPU](https://gist.github.com/SamHamMan7/573dfcb99d177ccf2970279ea2bbce62)
+3. [The cheese bots](https://gist.github.com/SamHamMan7/4da65a802f018210e06125b0b36eb115)
+4. [Testing, deploying and loss analysis](https://gist.github.com/SamHamMan7/638bef986b6bc11e69ea2bfee309827c)
+5. [What did not work, and the bugs](https://gist.github.com/SamHamMan7/0565b984e152e001027706081e5d2fcf)
 
 ## Research notes
 
@@ -105,7 +115,7 @@ Alongside the general-purpose Discharge neural + search accounts, we operate two
 | 05 | [Expert iteration](notes/05-expert-iteration.md) | Gate the operator you distil, not search argmax. Why two gated ExIt runs went flat: the student absorbs only 16–33% of the search signal. |
 | 06 | [Search and belief features](notes/06-search-and-belief-features.md) | A reply-prior mixture fitted by held-out likelihood, self-reply by sheet type, a closed-sheet belief prior with held-out coverage, and null results. |
 | 07 | [Bug classes](notes/07-bug-classes.md) | Specific bug shapes with rates, from reconnect forme loss to encoder aliasing. |
-| 08 | [Cheese bots](notes/08-cheese-bots.md) | Hybrid scripted + neural Simple Beam / Minimize pilots, closed-sheet survival forensics, public-position opening memory, and live OTS/CTS results. |
+| 08 | [Cheese bots](notes/08-cheese-bots.md) | A scripted plan as search candidates, a network trained for one team, a closed-sheet guess that broke the plan, and live results. |
 
 ## Status and roadmap
 

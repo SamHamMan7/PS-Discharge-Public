@@ -1,25 +1,25 @@
-# 08 — Cheese Bots: Hybrid Scripted + Neural Setup Pilots
+# 08. Cheese bots: a scripted plan judged by a network
 
-Alongside our pure neural + search Discharge accounts, we operate two specialized **Cheese** accounts (`cheese` and `cheese2`) on the own-team `ots` and `cts` ladders of `vgc.bot`.
+*Written with AI (Claude) from our own logs. Corrected December 26, 2026. The full version is [this gist](https://gist.github.com/SamHamMan7/4da65a802f018210e06125b0b36eb115).*
 
-## Why hybrid instead of pure neural or pure script
+**The plan.** Audino sets Trick Room and uses Simple Beam on its own Overqwil, so every boost counts double. Overqwil stacks Stockpile, Minimize and Swords Dance. Malamar copies the boosts with Psych Up. Maushold, Grimmsnarl or Scovillain leads to protect Audino. The opening follows another author's setup bot, as seen in public ladder games.
 
-A multi-turn Simple Beam + Minimize + Psych Up combo (`Audino`, `Overqwil`, `Clefable`, `Scovillain`, `Grimmsnarl`, `Maushold`) requires executing an exact 5–6 turn sequence (`Trick Room` → `Simple Beam` onto `Overqwil` → `Stockpile` / `Minimize` / `Swords Dance` + `Heal Pulse` → `Clefable` `Psych Up` + `Stored Power`). Pure RL agents rarely discover or maintain that precision without heavy reward shaping, while pure rule scripts collapse the moment an opponent disrupts the line (Fake Out + double-target KO, Taunt, Imprison, Roar, or early crits).
+**The design.** The script does not play. It lists joint actions that fit the plan, and they join the network's own candidates in a one-turn search. A value network picks the best.
 
-Our hybrid pilot asks the full neural + search base agent for every decision, applies deterministic combo rules only when the board is in a clean setup phase, and hands control seamlessly back to search whenever the setup is broken, a foe sets up first, or the game reaches an unscripted endgame.
+**Results against the released openVGCengine 0.3.3, same games, 95% intervals:**
 
-## Forensic fixes that drove live gains
+| Change | Sheets | New | Old | Difference |
+|---|---|---:|---:|---:|
+| Search decides instead of the script | open | 137/200 | 109/200 | +14.0 ±8.3 pp |
+| The same | closed | 140/200 | 122/200 | +9.0 ±8.0 |
+| No bonus for following the plan | open | 145/200 | 144/200 | +0.5 ±3.5 |
+| Network trained for this team | open | 163/200 | 152/200 | +5.5 ±6.7 |
+| Network trained for this team, own leads | closed | 160/200 | 140/200 | +10.0 ±7.4 |
 
-Every major jump in Cheese's rating came from replaying real ladder losses rather than guessing heuristics:
+**Live, December 20–26, all versions:** 3,387 of 5,075 on OTS (66.7%) and 2,210 of 3,622 on CTS (61.0%). Where the boosts were built and copied we won 86%; where they were never built, 5%.
 
-1. **Closed-sheet `Audino` survival (77 of 146 CTS losses):** One recurring Floette + Registeel six beat Cheese 11 `77/110` times on CTS (vs `346/415 = 83%` against everyone else). The closed-sheet prior guessed Floette lacked `Moonblast`, making `Rage Powder` look useless; `Scovillain` clicked `Leech Seed` on turn 1 (`108/110`, letting `Fake Out` flinch `Audino`) and `Overheat` on turn 2 (`Audino` fainted `77/77`). Weighting exact-six set matches flipped 13/13 replayed games to `Trick Room + Rage Powder`.
-2. **Redirector interaction on ally moves:** `Follow Me` and `Rage Powder` redirect ally-targeted `Psych Up` and `Simple Beam` too. Replays caught 34 wasted `Psych Up` clicks into known redirectors (`0/34` succeeded).
-3. **Critical-hit exposure & wasted turns:** Post-setup, we won `105/150` games when `Overqwil` or `Clefable` took a critical hit vs `463/495` without one. Guarding redundant post-setup clicks reduces free crit rolls.
-4. **Adaptive lead selection & public-position opening memory (Cheese 18–19):** Tracks lead outcomes per opposing six and opening-line win rates across turns 1–4 keyed strictly by public board state (never by player name), nudging search away from lines that repeatedly lose into the same opposing six.
+**A guess can break a plan.** On closed sheets our set guess lacked one attack, so the search saw no use for the redirection move that protects the setup. With the right set, the same network and search chose it in 13 of 13 replayed games. The repair did not give a proven gain in wins (219 against 215 of 296).
 
-## Measured live performance (Dec 26, Cheese 19)
+**Prettier is not stronger.** Moves that achieve nothing fell from 6.0% to 0.6%. Wins over the same 100 games went from 79 to 83, which is within noise.
 
-| Format | Record (since deploy) | Win rate | Notes |
-|---|---:|---:|---|
-| `ots` | 109–63 | **63%** | Reached **#3 (1709)** and **#6 (1692)** on the OTS ladder (`66–23` over the afternoon stretch) |
-| `cts` | 75–65 | **54%** | Outperformed pre-19 expectation (`41.7%`) against matched opponents |
+**Corrections.** An earlier version of this note named Clefable as the copier (it is Malamar) and described some repairs as larger than our tests showed.
